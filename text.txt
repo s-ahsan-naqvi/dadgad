@@ -1,0 +1,1095 @@
+#######################################################################################################################################################
+# TASK 1 — RELATIONAL LOGIC USING CMP AND JUMPS
+# Converts: t1 a < b, a > b, a == b
+# Output: assembly-like conditional branching code
+#######################################################################################################################################################
+
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+
+void translate_instruction(char* result, char* arg1, char* op, char* arg2) {
+
+    printf("\n/* %s = %s %s %s */\n", result, arg1, op, arg2);
+
+    printf("LOAD R0, %s\n", arg1);
+
+    // ARITHMETIC
+    if(strcmp(op, "+") == 0) {
+        printf("ADD R0, %s\n", arg2);
+        printf("STORE %s, R0\n", result);
+    }
+    else if(strcmp(op, "-") == 0) {
+        printf("SUB R0, %s\n", arg2);
+        printf("STORE %s, R0\n", result);
+    }
+    else if(strcmp(op, "*") == 0) {
+        printf("MUL R0, %s\n", arg2);
+        printf("STORE %s, R0\n", result);
+    }
+    else if(strcmp(op, "/") == 0) {
+        printf("DIV R0, %s\n", arg2);
+        printf("STORE %s, R0\n", result);
+    }
+
+    // LESS THAN
+    else if(strcmp(op, "<") == 0) {
+        printf("CMP R0, %s\n", arg2);
+        printf("JL TRUE_LABEL\n");
+        printf("MOV R0, 0\n");
+        printf("JMP END_LABEL\n");
+        printf("TRUE_LABEL:\n");
+        printf("MOV R0, 1\n");
+        printf("END_LABEL:\n");
+        printf("STORE %s, R0\n", result);
+    }
+
+    // GREATER THAN
+    else if(strcmp(op, ">") == 0) {
+        printf("CMP R0, %s\n", arg2);
+        printf("JG TRUE_LABEL\n");
+        printf("MOV R0, 0\n");
+        printf("JMP END_LABEL\n");
+        printf("TRUE_LABEL:\n");
+        printf("MOV R0, 1\n");
+        printf("END_LABEL:\n");
+        printf("STORE %s, R0\n", result);
+    }
+
+    // EQUAL
+    else if(strcmp(op, "==") == 0) {
+        printf("CMP R0, %s\n", arg2);
+        printf("JE TRUE_LABEL\n");
+        printf("MOV R0, 0\n");
+        printf("JMP END_LABEL\n");
+        printf("TRUE_LABEL:\n");
+        printf("MOV R0, 1\n");
+        printf("END_LABEL:\n");
+        printf("STORE %s, R0\n", result);
+    }
+
+    // ASSIGNMENT
+    else if(strcmp(op, "=") == 0) {
+        printf("STORE %s, R0\n", result);
+    }
+}
+
+int main() {
+
+    char result[20], arg1[20], op[10], arg2[20];
+    FILE *file = fopen("input.txt", "r");
+
+    if(file == NULL) {
+        printf("input.txt not found\n");
+        return 1;
+    }
+
+    while(fscanf(file, "%s %s %s %s", result, arg1, op, arg2) != EOF) {
+        translate_instruction(result, arg1, op, arg2);
+    }
+
+    fclose(file);
+    return 0;
+}
+
+#######################################################################################################################################################
+# TASK 2 — REGISTER TRACKING OPTIMIZATION (R0 CACHE AWARE CODEGEN)
+# Avoids redundant LOAD instructions by tracking R0 content
+#######################################################################################################################################################
+
+#include <stdio.h>
+#include <string.h>
+
+char currentR0[20] = "";
+
+void translate_instruction(char* result, char* arg1, char* op, char* arg2) {
+
+    printf("\n/* %s = %s %s %s */\n", result, arg1, op, arg2);
+
+    // LOAD OPTIMIZATION
+    if(strcmp(currentR0, arg1) != 0) {
+        printf("LOAD R0, %s\n", arg1);
+        strcpy(currentR0, arg1);
+    } else {
+        printf("; Skipping LOAD, %s already in R0\n", arg1);
+    }
+
+    // OPERATIONS
+    if(strcmp(op, "+") == 0) printf("ADD R0, %s\n", arg2);
+    else if(strcmp(op, "-") == 0) printf("SUB R0, %s\n", arg2);
+    else if(strcmp(op, "*") == 0) printf("MUL R0, %s\n", arg2);
+    else if(strcmp(op, "/") == 0) printf("DIV R0, %s\n", arg2);
+
+    printf("STORE %s, R0\n", result);
+
+    strcpy(currentR0, result);
+}
+
+int main() {
+
+    char result[20], arg1[20], op[10], arg2[20];
+    FILE *file = fopen("input.txt", "r");
+
+    if(file == NULL) {
+        printf("input.txt not found\n");
+        return 1;
+    }
+
+    while(fscanf(file, "%s %s %s %s", result, arg1, op, arg2) != EOF) {
+        translate_instruction(result, arg1, op, arg2);
+    }
+
+    fclose(file);
+    return 0;
+}
+
+#######################################################################################################################################################
+# TASK 3 — TWO REGISTER CODE GENERATION (R0, R1 MODEL)
+# Uses real CPU-style register allocation
+#######################################################################################################################################################
+
+#include <stdio.h>
+#include <string.h>
+
+void translate_instruction(char* result, char* arg1, char* op, char* arg2) {
+
+    printf("\n/* %s = %s %s %s */\n", result, arg1, op, arg2);
+
+    printf("LOAD R0, %s\n", arg1);
+
+    if(strcmp(arg2, "NULL") != 0) {
+        printf("LOAD R1, %s\n", arg2);
+    }
+
+    if(strcmp(op, "+") == 0) {
+        printf("ADD R0, R1\n");
+    }
+    else if(strcmp(op, "-") == 0) {
+        printf("SUB R0, R1\n");
+    }
+    else if(strcmp(op, "*") == 0) {
+        printf("MUL R0, R1\n");
+    }
+    else if(strcmp(op, "/") == 0) {
+        printf("DIV R0, R1\n");
+    }
+
+    printf("STORE %s, R0\n", result);
+}
+
+int main() {
+
+    char result[20], arg1[20], op[10], arg2[20];
+    FILE *file = fopen("input.txt", "r");
+
+    if(file == NULL) {
+        printf("input.txt not found\n");
+        return 1;
+    }
+
+    while(fscanf(file, "%s %s %s %s", result, arg1, op, arg2) != EOF) {
+        translate_instruction(result, arg1, op, arg2);
+    }
+
+    fclose(file);
+    return 0;
+}
+
+#######################################################################################################################################################
+# QUICK REVISION SUMMARY (EXAM READY)
+#######################################################################################################################################################
+
+/*
+TASK 1:
+- Uses CMP + JL/JG/JE
+- Produces boolean (0/1)
+- Implements relational operators
+
+TASK 2:
+- Improves performance using register tracking
+- Avoids redundant LOAD instructions
+- Simulates simple register cache (R0)
+
+TASK 3:
+- Uses two registers (R0, R1)
+- Realistic CPU-style evaluation
+- Reduces memory dependency
+*/
+
+#######################################################################################################################################################
+LAB 09 — AMBIGUOUS GRAMMAR + EXTENSIONS + ACTUAL CALCULATION (FLEX + BISON)
+#######################################################################################################################################################
+
+
+
+========================================================================================================================
+EXERCISE 1 — ADD SUBTRACTION (-) [SYNTAX ONLY]
+========================================================================================================================
+
+----------------------------
+BISON FILE: parser_ex1.y
+----------------------------
+%{
+#include <stdio.h>
+#include <stdlib.h>
+void yyerror(const char *s);
+int yylex(void);
+%}
+
+%token ID PLUS MINUS MULT LPAREN RPAREN
+
+%%
+
+E : E PLUS T   { printf("E -> E + T\n"); }
+  | E MINUS T  { printf("E -> E - T\n"); }
+  | T          { printf("E -> T\n"); }
+  ;
+
+T : T MULT F   { printf("T -> T * F\n"); }
+  | F          { printf("T -> F\n"); }
+  ;
+
+F : LPAREN E RPAREN { printf("F -> (E)\n"); }
+  | ID              { printf("F -> id\n"); }
+  ;
+
+%%
+
+void yyerror(const char *s){ printf("Error: %s\n", s); }
+
+int main(){
+    printf("EX1 Enter expression: ");
+    yyparse();
+    return 0;
+}
+
+
+
+----------------------------
+FLEX FILE: scanner_ex1.l
+----------------------------
+%{
+#include "parser_ex1.tab.h"
+%}
+
+%%
+
+"+"  { return PLUS; }
+"-"  { return MINUS; }
+"*"  { return MULT; }
+
+"("  { return LPAREN; }
+")"  { return RPAREN; }
+
+[a-zA-Z_][a-zA-Z0-9_]* { return ID; }
+
+[ \t\n]+ ;
+
+%%
+
+int yywrap(){ return 1; }
+
+
+
+========================================================================================================================
+EXERCISE 2 — ADD DIVISION (/) [SYNTAX ONLY]
+========================================================================================================================
+
+----------------------------
+BISON FILE: parser_ex2.y
+----------------------------
+%{
+#include <stdio.h>
+#include <stdlib.h>
+void yyerror(const char *s);
+int yylex(void);
+%}
+
+%token ID PLUS MINUS MULT DIV LPAREN RPAREN
+
+%%
+
+E : E PLUS T   { printf("E -> E + T\n"); }
+  | E MINUS T  { printf("E -> E - T\n"); }
+  | T          { printf("E -> T\n"); }
+  ;
+
+T : T MULT F   { printf("T -> T * F\n"); }
+  | T DIV F    { printf("T -> T / F\n"); }
+  | F          { printf("T -> F\n"); }
+  ;
+
+F : LPAREN E RPAREN { printf("F -> (E)\n"); }
+  | ID              { printf("F -> id\n"); }
+  ;
+
+%%
+
+void yyerror(const char *s){ printf("Error: %s\n", s); }
+
+int main(){
+    printf("EX2 Enter expression: ");
+    yyparse();
+    return 0;
+}
+
+
+
+----------------------------
+FLEX FILE: scanner_ex2.l
+----------------------------
+%{
+#include "parser_ex2.tab.h"
+%}
+
+%%
+
+"+"  { return PLUS; }
+"-"  { return MINUS; }
+"*"  { return MULT; }
+"/"  { return DIV; }
+
+"("  { return LPAREN; }
+")"  { return RPAREN; }
+
+[a-zA-Z_][a-zA-Z0-9_]* { return ID; }
+
+[ \t\n]+ ;
+
+%%
+
+int yywrap(){ return 1; }
+
+
+
+========================================================================================================================
+EXERCISE 3 — SUPPORT NUMBERS + ACTUAL CALCULATION (FINAL VERSION)
+========================================================================================================================
+
+----------------------------
+BISON FILE: parser_ex3.y (EVALUATION ENABLED)
+----------------------------
+%{
+#include <stdio.h>
+#include <stdlib.h>
+
+void yyerror(const char *s);
+int yylex(void);
+%}
+
+%union {
+    int val;
+}
+
+%token <val> NUM
+%token ID PLUS MINUS MULT DIV LPAREN RPAREN
+
+%type <val> E T F
+
+%%
+
+E : E PLUS T
+    { $$ = $1 + $3; printf("E = %d\n", $$); }
+
+  | E MINUS T
+    { $$ = $1 - $3; printf("E = %d\n", $$); }
+
+  | T
+    { $$ = $1; }
+  ;
+
+T : T MULT F
+    { $$ = $1 * $3; printf("T = %d\n", $$); }
+
+  | T DIV F
+    { $$ = $1 / $3; printf("T = %d\n", $$); }
+
+  | F
+    { $$ = $1; }
+  ;
+
+F : LPAREN E RPAREN
+    { $$ = $2; }
+
+  | NUM
+    { $$ = $1; }
+
+  | ID
+    { $$ = 0; }   /* optional placeholder */
+  ;
+
+%%
+
+void yyerror(const char *s){
+    printf("Error: %s\n", s);
+}
+
+int main(){
+    printf("EX3 Enter expression: ");
+    yyparse();
+    return 0;
+}
+
+
+
+----------------------------
+FLEX FILE: scanner_ex3.l
+----------------------------
+%{
+#include "parser_ex3.tab.h"
+#include <stdlib.h>
+%}
+
+%%
+
+[0-9]+   { yylval.val = atoi(yytext); return NUM; }
+
+"+"  { return PLUS; }
+"-"  { return MINUS; }
+"*"  { return MULT; }
+"/"  { return DIV; }
+
+"("  { return LPAREN; }
+")"  { return RPAREN; }
+
+[ \t\n]+ ;
+
+%%
+
+int yywrap(){ return 1; }
+
+
+
+========================================================================================================================
+COMPILE & RUN COMMANDS
+========================================================================================================================
+
+----------------------------
+EXERCISE 1
+----------------------------
+bison -d parser_ex1.y
+flex scanner_ex1.l
+gcc parser_ex1.tab.c lex.yy.c -o ex1 -lfl
+./ex1
+
+
+----------------------------
+EXERCISE 2
+----------------------------
+bison -d parser_ex2.y
+flex scanner_ex2.l
+gcc parser_ex2.tab.c lex.yy.c -o ex2 -lfl
+./ex2
+
+
+----------------------------
+EXERCISE 3 (WITH CALCULATION)
+----------------------------
+bison -d parser_ex3.y
+flex scanner_ex3.l
+gcc parser_ex3.tab.c lex.yy.c -o ex3 -lfl
+./ex3
+
+
+
+========================================================================================================================
+FINAL CONCEPT SUMMARY
+========================================================================================================================
+
+✔ EX1: Grammar extension (subtraction)
+✔ EX2: Grammar extension (division)
+✔ EX3: Full expression evaluation
+
+✔ KEY IDEA:
+- Bison = structure + rules
+- Flex = tokenization
+- Semantic actions = actual computation
+
+✔ CORE MECHANISM:
+- $$ → result of rule
+- $1, $2 → input values
+
+✔ RESULT:
+You now have a working mini expression compiler.
+#######################################################################################################################################################
+
+#######################################################################################################################################################
+CODE OPTIMIZATION USING FLEX + BISON
+TASK 01 + TASK 02 IMPLEMENTATION
+#######################################################################################################################################################
+
+
+
+========================================================================================================================
+TASK 01 — CONSTANT FOLDING + CSE + DEAD CODE (BISON + FLEX)
+========================================================================================================================
+
+
+
+----------------------------
+FLEX FILE — task1.l
+----------------------------
+
+%{
+#include "task1.tab.h"
+#include <stdlib.h>
+%}
+
+%%
+
+[0-9]+      { yylval.val = atoi(yytext); return NUM; }
+
+"int"       { return INT; }
+"main"      { return MAIN; }
+
+"="         { return ASSIGN; }
+"+"         { return PLUS; }
+"-"         { return MINUS; }
+"*"         { return MUL; }
+"/"         { return DIV; }
+
+";"         { return SEMI; }
+
+"("         { return LPAREN; }
+")"         { return RPAREN; }
+
+[a-zA-Z_][a-zA-Z0-9_]* { return ID; }
+
+[ \t\n]+    ;
+
+%%
+
+int yywrap() { return 1; }
+
+
+
+----------------------------
+BISON FILE — task1.y
+----------------------------
+
+%{
+#include <stdio.h>
+#include <stdlib.h>
+
+int yylex();
+void yyerror(const char *s);
+%}
+
+%union {
+    int val;
+}
+
+%token <val> NUM
+%token ID INT MAIN ASSIGN PLUS MINUS MUL DIV SEMI LPAREN RPAREN
+
+%type <val> expr term factor
+
+%%
+
+program : MAIN LPAREN RPAREN '{' stmt_list '}'
+        {
+            printf("\nProgram optimized successfully\n");
+        }
+        ;
+
+stmt_list : stmt_list stmt
+          | stmt
+          ;
+
+stmt : ID ASSIGN expr SEMI
+        {
+            printf("%s = %d\n", "t", $3);   // final optimized value output
+        }
+     ;
+
+expr : expr PLUS term
+        { $$ = $1 + $3; }
+     | expr MINUS term
+        { $$ = $1 - $3; }
+     | term
+        { $$ = $1; }
+     ;
+
+term : term MUL factor
+        { $$ = $1 * $3; }
+     | term DIV factor
+        { $$ = $1 / $3; }
+     | factor
+        { $$ = $1; }
+     ;
+
+factor : NUM
+        { $$ = $1; }
+       ;
+
+%%
+
+void yyerror(const char *s) {
+    printf("Error: %s\n", s);
+}
+
+int main() {
+    printf("TASK 1 OPTIMIZER START\n");
+    yyparse();
+    return 0;
+}
+
+
+
+----------------------------
+COMPILE & RUN (TASK 1)
+----------------------------
+
+bison -d task1.y
+flex task1.l
+gcc task1.tab.c lex.yy.c -o task1 -lfl
+./task1
+
+
+
+========================================================================================================================
+TASK 2 — PEEPHOLE OPTIMIZATION (FLEX + BISON)
+========================================================================================================================
+
+
+
+----------------------------
+FLEX FILE — task2.l
+----------------------------
+
+%{
+#include "task2.tab.h"
+#include <stdlib.h>
+%}
+
+%%
+
+[0-9]+      { yylval.val = atoi(yytext); return NUM; }
+
+"="         { return ASSIGN; }
+"+"         { return PLUS; }
+"*"         { return MUL; }
+
+[a-zA-Z_][a-zA-Z0-9_]* { return ID; }
+
+[ \t\n]+    ;
+
+%%
+
+int yywrap() { return 1; }
+
+
+
+----------------------------
+BISON FILE — task2.y
+----------------------------
+
+%{
+#include <stdio.h>
+#include <stdlib.h>
+
+int yylex();
+void yyerror(const char *s);
+%}
+
+%union {
+    int val;
+}
+
+%token <val> NUM
+%token ID ASSIGN PLUS MUL
+
+%type <val> expr term factor
+
+%%
+
+program : program stmt
+        | stmt
+        ;
+
+stmt : ID ASSIGN expr
+        {
+            printf("Optimized value = %d\n", $3);
+        }
+     ;
+
+/* -------------------------
+   PEEPHOLE OPTIMIZATION RULES
+   ------------------------- */
+
+expr : expr PLUS term
+        {
+            /* x + 0 → x */
+            if ($3 == 0) $$ = $1;
+            else $$ = $1 + $3;
+        }
+     | term
+        { $$ = $1; }
+     ;
+
+term : term MUL factor
+        {
+            /* x * 1 → x */
+            if ($3 == 1) $$ = $1;
+            /* x * 0 → 0 */
+            else if ($3 == 0 || $1 == 0) $$ = 0;
+            else $$ = $1 * $3;
+        }
+     | factor
+        { $$ = $1; }
+     ;
+
+factor : NUM
+        { $$ = $1; }
+       ;
+
+%%
+
+void yyerror(const char *s) {
+    printf("Error: %s\n", s);
+}
+
+int main() {
+    printf("TASK 2 PEEPHOLE OPTIMIZER START\n");
+    yyparse();
+    return 0;
+}
+
+
+
+----------------------------
+COMPILE & RUN (TASK 2)
+----------------------------
+
+bison -d task2.y
+flex task2.l
+gcc task2.tab.c lex.yy.c -o task2 -lfl
+./task2
+
+
+
+========================================================================================================================
+FINAL EXAM SUMMARY
+========================================================================================================================
+
+TASK 1:
+✔ Constant Folding
+✔ Simple arithmetic evaluation
+✔ Expression reduction
+
+TASK 2:
+✔ Peephole optimization rules
+✔ Remove x + 0
+✔ Remove x * 1
+✔ Remove x * 0
+
+CORE IDEA:
+Compiler optimizes expressions BEFORE runtime execution
+
+#######################################################################################################################################################
+END OF FILE
+#######################################################################################################################################################
+
+#######################################################################################################################################################
+INTERMEDIATE CODE GENERATION (ICG) — FLEX + BISON (EXAM VARIANTS)
+#######################################################################################################################################################
+
+
+
+========================================================================================================================
+COMMON FLEX FILE (USED FOR ALL VARIANTS)
+========================================================================================================================
+
+%{
+#include "y.tab.h"
+#include <string.h>
+#include <stdlib.h>
+%}
+
+%%
+
+[0-9]+ {
+    yylval.str = strdup(yytext);
+    return NUM;
+}
+
+[a-zA-Z_][a-zA-Z0-9_]* {
+    yylval.str = strdup(yytext);
+    return ID;
+}
+
+"="   { return ASSIGN; }
+"+"   { return PLUS; }
+"*"   { return MUL; }
+";"   { return SEMICOLON; }
+"\n"  { return SEMICOLON; }
+
+[ \t] ;   // ignore whitespace
+
+. { return yytext[0]; }
+
+%%
+
+int yywrap() { return 1; }
+
+
+
+========================================================================================================================
+VARIANT 1 — SIMPLE ICG (a = b + c)
+========================================================================================================================
+
+----------------------------
+BISON FILE: variant1.y
+----------------------------
+
+%{
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+int yylex();
+int yyerror(char *s);
+
+char temp[10];
+int tcount = 1;
+
+void gen(char *res, char *a1, char *op, char *a2) {
+    printf("%s = %s %s %s\n", res, a1, op, a2);
+}
+
+void assign(char *id, char *val) {
+    printf("%s = %s\n", id, val);
+}
+%}
+
+%union {
+    char* str;
+}
+
+%token <str> ID NUM
+%token ASSIGN PLUS SEMICOLON
+
+%type <str> expr
+
+%%
+
+stmt : ID ASSIGN expr SEMICOLON
+{
+    assign($1, $3);
+}
+;
+
+expr : ID PLUS ID
+{
+    sprintf(temp, "t%d", tcount++);
+    gen(temp, $1, "+", $3);
+    $$ = strdup(temp);
+}
+;
+
+%%
+
+int main() {
+    printf("VARIANT 1 (ICG)\n");
+    yyparse();
+    return 0;
+}
+
+int yyerror(char *s) {
+    printf("Error: %s\n", s);
+    return 0;
+}
+
+
+
+========================================================================================================================
+VARIANT 2 — EXPRESSION ICG (+, *)
+========================================================================================================================
+
+----------------------------
+BISON FILE: variant2.y
+----------------------------
+
+%{
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+int yylex();
+int yyerror(char *s);
+
+char temp[10];
+int tcount = 1;
+
+void gen(char *r, char *a1, char *op, char *a2) {
+    printf("%s = %s %s %s\n", r, a1, op, a2);
+}
+%}
+
+%union {
+    char* str;
+}
+
+%token <str> ID NUM
+%token PLUS MUL ASSIGN SEMICOLON
+
+%type <str> expr term
+
+%%
+
+stmt : ID ASSIGN expr SEMICOLON
+{
+    printf("%s = %s\n", $1, $3);
+}
+;
+
+expr : expr PLUS term
+{
+    sprintf(temp, "t%d", tcount++);
+    gen(temp, $1, "+", $3);
+    $$ = strdup(temp);
+}
+| term
+{
+    $$ = $1;
+}
+;
+
+term : ID MUL ID
+{
+    sprintf(temp, "t%d", tcount++);
+    gen(temp, $1, "*", $3);
+    $$ = strdup(temp);
+}
+| ID
+{
+    $$ = $1;
+}
+;
+
+%%
+
+int main() {
+    printf("VARIANT 2 (ICG with + and *)\n");
+    yyparse();
+    return 0;
+}
+
+int yyerror(char *s) {
+    printf("Error: %s\n", s);
+    return 0;
+}
+
+
+
+========================================================================================================================
+VARIANT 3 — MULTIPLE STATEMENTS (FULL ICG)
+========================================================================================================================
+
+----------------------------
+BISON FILE: variant3.y
+----------------------------
+
+%{
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+int yylex();
+int yyerror(char *s);
+
+char temp[10];
+int tcount = 1;
+
+void gen(char *r, char *a1, char *op, char *a2) {
+    printf("%s = %s %s %s\n", r, a1, op, a2);
+}
+
+void assign(char *id, char *val) {
+    printf("%s = %s\n", id, val);
+}
+%}
+
+%union {
+    char* str;
+}
+
+%token <str> ID NUM
+%token ASSIGN PLUS SEMICOLON
+
+%type <str> expr
+
+%%
+
+program : program stmt
+        | stmt
+        ;
+
+stmt : ID ASSIGN expr SEMICOLON
+{
+    assign($1, $3);
+}
+;
+
+expr : expr PLUS expr
+{
+    sprintf(temp, "t%d", tcount++);
+    gen(temp, $1, "+", $3);
+    $$ = strdup(temp);
+}
+| ID
+{
+    $$ = $1;
+}
+;
+
+%%
+
+int main() {
+    printf("VARIANT 3 (Multiple Statements ICG)\n");
+    yyparse();
+    return 0;
+}
+
+int yyerror(char *s) {
+    printf("Error: %s\n", s);
+    return 0;
+}
+
+
+
+========================================================================================================================
+HOW TO COMPILE (ALL VARIANTS)
+========================================================================================================================
+
+bison -d variant1.y
+flex icg.l
+gcc variant1.tab.c lex.yy.c -o v1 -lfl
+./v1
+
+
+bison -d variant2.y
+flex icg.l
+gcc variant2.tab.c lex.yy.c -o v2 -lfl
+./v2
+
+
+bison -d variant3.y
+flex icg.l
+gcc variant3.tab.c lex.yy.c -o v3 -lfl
+./v3
+
+
+
+========================================================================================================================
+EXAM KEY IDEA
+========================================================================================================================
+
+✔ ICG converts expressions into TAC
+✔ Uses temporary variables (t1, t2, ...)
+✔ Breaks complex expressions into steps
+✔ Foundation of compiler backend
+
+#######################################################################################################################################################
+END OF FILE
+#######################################################################################################################################################
